@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chat — Dark Mode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #000000;
+            color: #FFFFFF;
+            overflow: hidden;
+        }
+
+        /* Custom sleek iOS dark scrollbars */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        /* Frosted Glass Navigation & Composer Bars */
+        .ios-glass {
+            background: rgba(18, 18, 20, 0.78);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+        }
+
+        .ios-modal-glass {
+            background: rgba(28, 28, 30, 0.92);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+        }
+
+        /* Authentic iOS Chat Bubble Tails */
+        .bubble-sent {
+            background: linear-gradient(180deg, #1A8CFF 0%, #0A84FF 100%);
+            color: #FFFFFF;
+            border-radius: 20px;
+            position: relative;
+        }
+        .bubble-sent.has-tail {
+            border-bottom-right-radius: 5px;
+        }
+        .bubble-sent.has-tail::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            right: -6px;
+            width: 12px;
+            height: 16px;
+            background: #0A84FF;
+            border-bottom-left-radius: 14px;
+            z-index: 0;
+        }
+        .bubble-sent.has-tail::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            right: -10px;
+            width: 10px;
+            height: 18px;
+            background: #000000;
+            border-bottom-left-radius: 12px;
+            z-index: 1;
+        }
+
+        .bubble-received {
+            background-color: #262629;
+            color: #FFFFFF;
+            border-radius: 20px;
+            position: relative;
+        }
+        .bubble-received.has-tail {
+            border-bottom-left-radius: 5px;
+        }
+        .bubble-received.has-tail::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: -6px;
+            width: 12px;
+            height: 16px;
+            background: #262629;
+            border-bottom-right-radius: 14px;
+            z-index: 0;
+        }
+        .bubble-received.has-tail::before {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: -10px;
+            width: 10px;
+            height: 18px;
+            background: #000000;
+            border-bottom-right-radius: 12px;
+            z-index: 1;
+        }
+
+        /* Tapback Popover Animation */
+        @keyframes tapbackPop {
+            0% { transform: scale(0.7) translateY(10px); opacity: 0; }
+            65% { transform: scale(1.06) translateY(-2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-tapback {
+            animation: tapbackPop 0.28s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+        }
+
+        @keyframes tapbackIconStagger {
+            0% { transform: scale(0.3) translateY(8px); opacity: 0; }
+            70% { transform: scale(1.22) translateY(-2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .tapback-choice {
+            opacity: 0;
+            animation: tapbackIconStagger 0.32s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+        }
+        .tapback-choice:nth-child(1) { animation-delay: 0.02s; }
+        .tapback-choice:nth-child(2) { animation-delay: 0.05s; }
+        .tapback-choice:nth-child(3) { animation-delay: 0.08s; }
+        .tapback-choice:nth-child(4) { animation-delay: 0.11s; }
+        .tapback-choice:nth-child(5) { animation-delay: 0.14s; }
+        .tapback-choice:nth-child(6) { animation-delay: 0.17s; }
+
+        @keyframes reactionBadgeDrop {
+            0% { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+            65% { transform: scale(1.25) rotate(6deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-reaction-badge {
+            animation: reactionBadgeDrop 0.34s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+        }
+
+        /* Outgoing Message Fly-Up Spring Animation */
+        @keyframes msgSendFlyUp {
+            0% {
+                transform: translateY(34px) translateX(14px) scale(0.86);
+                opacity: 0;
+            }
+            65% {
+                transform: translateY(-3px) translateX(0) scale(1.015);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(0) translateX(0) scale(1);
+                opacity: 1;
+            }
+        }
+        .animate-msg-send {
+            transform-origin: bottom right;
+            animation: msgSendFlyUp 0.38s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+        }
+
+        /* Incoming Message Bottom-Left Pop-In */
+        @keyframes msgReceivePop {
+            0% {
+                transform: translateY(12px) translateX(-10px) scale(0.82);
+                opacity: 0;
+            }
+            65% {
+                transform: translateY(-2px) translateX(0) scale(1.02);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(0) translateX(0) scale(1);
+                opacity: 1;
+            }
+        }
+        .animate-msg-receive {
+            transform-origin: bottom left;
+            animation: msgReceivePop 0.36s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+        }
+
+        /* Three-dot Typing Wave */
+        @keyframes typingDotWave {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-4px); opacity: 1; }
+        }
+        .typing-dot {
+            animation: typingDotWave 1.2s infinite ease-in-out;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+        /* Modal & View Transitions */
+        @keyframes modalScaleIn {
+            0% { transform: scale(0.92) translateY(10px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-modal-in {
+            animation: modalScaleIn 0.26s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+        }
+
+        @keyframes mobileSlideIn {
+            0% { transform: translateX(28px); opacity: 0.6; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        .animate-mobile-slide {
+            animation: mobileSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .tactile-btn {
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, opacity 0.15s ease;
+        }
+        .tactile-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-screen bg-black text-white flex flex-col select-none">
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+    <!-- Main App Container -->
+    <div id="app-shell" class="flex-1 flex h-full w-full max-w-[1440px] mx-auto overflow-hidden border-x border-white/[0.08]">
+
+        <!-- ==================== LEFT SIDEBAR (CONVERSATIONS) ==================== -->
+        <aside id="sidebar" class="w-full md:w-[360px] lg:w-[390px] h-full flex flex-col bg-black border-r border-white/[0.12] shrink-0">
+            
+            <!-- Top Navigation Bar -->
+            <header class="ios-glass px-4 pt-3 pb-2.5 border-b border-white/[0.08] flex flex-col gap-2.5 shrink-0 z-20">
+                <div class="flex items-center justify-between">
+                    <!-- Current User Profile Pill -->
+                    <button id="open-profile-btn" class="tactile-btn flex items-center gap-2.5 py-1 px-2 -ml-2 rounded-full hover:bg-white/[0.08] transition group">
+                        <div id="my-avatar-header" class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-xs font-bold text-white shadow-inner">
+                            ?
+                        </div>
+                        <div class="text-left">
+                            <div id="my-name-header" class="text-[13px] font-semibold text-white leading-tight group-hover:text-[#0A84FF] transition">Sign In</div>
+                            <div id="my-handle-header" class="text-[11px] text-[#8E8E93] leading-tight">@username</div>
+                        </div>
+                    </button>
+
+                    <!-- Action Buttons: Sound, Friends & New Message -->
+                    <div class="flex items-center gap-2">
+                        <!-- Sound Toggle -->
+                        <button id="sound-toggle-btn" title="Toggle Chat Sounds" class="tactile-btn w-8 h-8 rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] flex items-center justify-center text-[#0A84FF] transition">
+                            <svg id="sound-on-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                            </svg>
+                            <svg id="sound-off-icon" class="w-4 h-4 hidden text-[#8E8E93]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                            </svg>
+                        </button>
+
+                        <!-- Friends Directory & Requests Button -->
+                        <button id="open-friends-btn" class="tactile-btn relative h-8 px-3 rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] flex items-center gap-1.5 text-[#0A84FF] text-xs font-semibold transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            <span>Friends</span>
+                            <span id="friend-req-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF453A] text-white text-[10px] font-bold flex items-center justify-center">0</span>
+                        </button>
+
+                        <!-- Compose / New Chat Square-Pencil Icon -->
+                        <button id="compose-btn" title="New Message" class="tactile-btn w-8 h-8 rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] flex items-center justify-center text-[#0A84FF] transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Large Title -->
+                <div class="flex items-baseline justify-between px-1">
+                    <h1 class="text-[30px] font-bold tracking-tight text-white leading-none">Messages</h1>
+                    <span id="connection-status" class="text-[11px] font-medium text-[#30D158] flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#30D158] inline-block animate-pulse"></span>
+                        Chat
+                    </span>
+                </div>
+
+                <!-- iOS Search Bar -->
+                <div class="relative">
+                    <svg class="w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input id="conversation-search" type="text" placeholder="Search" class="w-full bg-[#1C1C1E] text-white placeholder-[#8E8E93] text-[15px] rounded-[10px] pl-9 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#0A84FF]/60 transition">
+                </div>
+            </header>
+
+            <!-- Pinned Conversations Row -->
+            <div id="pinned-section" class="hidden px-4 py-3 border-b border-white/[0.08] shrink-0">
+                <div id="pinned-list" class="grid grid-cols-3 gap-3"></div>
+            </div>
+
+            <!-- Scrollable Conversations List -->
+            <div id="conversations-list" class="flex-1 overflow-y-auto divide-y divide-white/[0.08]">
+                <div class="p-8 text-center text-[#8E8E93] text-sm">Loading conversations...</div>
+            </div>
+        </aside>
+
+        <!-- ==================== RIGHT PANEL (ACTIVE CHAT THREAD) ==================== -->
+        <main id="chat-panel" class="hidden md:flex flex-1 flex-col h-full bg-black relative">
+            
+            <!-- Empty State (When no chat selected on desktop) -->
+            <div id="empty-chat-state" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                <div class="w-20 h-20 rounded-[24px] bg-gradient-to-b from-[#34C759] to-[#28CD41] flex items-center justify-center shadow-lg mb-5">
+                    <svg class="w-11 h-11 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 3c5.5 0 10 3.58 10 8s-4.5 8-10 8c-1.24 0-2.43-.18-3.53-.5C5.55 21 2 21 2 21c2.33-2.33 2.7-3.9 2.75-4.5C3.05 15.07 2 13.13 2 11c0-4.42 4.5-8 10-8z"/>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-semibold text-white mb-1">Welcome to Chat</h2>
+                <p class="text-[#8E8E93] text-sm max-w-xs mb-5">Select a conversation from the left or add friends by their @username to start chatting in real time.</p>
+                <button id="empty-add-friend-btn" class="px-5 py-2.5 rounded-full bg-[#0A84FF] hover:bg-[#0070E0] text-white text-sm font-semibold transition">
+                    Find Friends
+                </button>
+            </div>
+
+            <!-- Active Conversation View -->
+            <div id="active-chat-view" class="hidden flex-1 flex flex-col h-full overflow-hidden">
+                
+                <!-- Top Frosted Contact Header -->
+                <header class="ios-glass px-3 md:px-5 py-2.5 border-b border-white/[0.1] flex items-center justify-between shrink-0 z-20">
+                    <!-- Mobile Back Button -->
+                    <button id="mobile-back-btn" class="md:hidden flex items-center gap-0.5 text-[#0A84FF] font-normal text-[17px] py-1 pr-2">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                        <span>Back</span>
+                    </button>
+
+                    <!-- Centered Contact Avatar & Name -->
+                    <div id="chat-header-contact" class="flex flex-col items-center mx-auto cursor-pointer group">
+                        <div id="active-peer-avatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-sm font-bold text-white shadow">
+                            A
+                        </div>
+                        <div class="flex items-center gap-1 mt-0.5">
+                            <span id="active-peer-name" class="text-[13px] font-semibold text-white group-hover:text-[#0A84FF] transition">Contact</span>
+                            <svg class="w-3 h-3 text-[#8E8E93]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Pin / Actions Button -->
+                    <div class="flex items-center gap-2">
+                        <button id="toggle-pin-btn" title="Pin Conversation" class="tactile-btn w-8 h-8 rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-[#0A84FF] transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Messages Feed -->
+                <div id="messages-feed" class="flex-1 overflow-y-auto px-4 md:px-6 py-4 flex flex-col space-y-1">
+                    <!-- Bubbles injected dynamically -->
+                </div>
+
+                <!-- Live Typing Indicator Bubble -->
+                <div id="typing-indicator-row" class="hidden px-4 md:px-6 pb-2 shrink-0">
+                    <div class="inline-flex items-center gap-1 bg-[#262629] px-3.5 py-2.5 rounded-[18px] rounded-bl-[5px]">
+                        <span class="typing-dot w-2 h-2 rounded-full bg-[#8E8E93]"></span>
+                        <span class="typing-dot w-2 h-2 rounded-full bg-[#8E8E93]"></span>
+                        <span class="typing-dot w-2 h-2 rounded-full bg-[#8E8E93]"></span>
+                    </div>
+                </div>
+
+                <!-- Tapback Reaction Popover (Hidden by default) -->
+                <div id="tapback-overlay" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]" onclick="closeTapbackMenu()">
+                    <div id="tapback-menu" onclick="event.stopPropagation()" class="animate-tapback fixed bg-[#2C2C2E] border border-white/15 rounded-full px-3 py-2 shadow-2xl flex items-center gap-2.5">
+                        <button data-reaction="❤️" class="tapback-choice text-xl hover:scale-125 transition transform p-1">❤️</button>
+                        <button data-reaction="👍" class="tapback-choice text-xl hover:scale-125 transition transform p-1">👍</button>
+                        <button data-reaction="👎" class="tapback-choice text-xl hover:scale-125 transition transform p-1">👎</button>
+                        <button data-reaction="😂" class="tapback-choice text-xl hover:scale-125 transition transform p-1">😂</button>
+                        <button data-reaction="‼️" class="tapback-choice text-xl hover:scale-125 transition transform p-1 font-bold text-[#FF453A]">‼️</button>
+                        <button data-reaction="❓" class="tapback-choice text-xl hover:scale-125 transition transform p-1 font-bold text-[#0A84FF]">❓</button>
+                    </div>
+                </div>
+
+                <!-- Bottom Input Composer -->
+                <footer class="ios-glass px-3 md:px-5 py-2.5 border-t border-white/[0.08] shrink-0 z-20">
+                    <form id="message-form" class="flex items-end gap-2.5 max-w-4xl mx-auto">
+                        <!-- Quick Emoji / Sticker Button -->
+                        <button type="button" id="quick-emoji-btn" title="Send Quick Heart" class="tactile-btn w-9 h-9 rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white shrink-0 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                            </svg>
+                        </button>
+
+                        <!-- Pill Text Input Container -->
+                        <div class="flex-1 flex items-end bg-[#1C1C1E] border border-white/[0.16] rounded-[20px] px-3.5 py-1.5 focus-within:border-white/30 transition">
+                            <textarea id="message-input" rows="1" placeholder="Chat" class="w-full bg-transparent text-white placeholder-[#8E8E93] text-[16px] leading-[22px] resize-none max-h-32 focus:outline-none py-0.5"></textarea>
+                            
+                            <!-- Send Arrow Button (iOS Blue Circle) -->
+                            <button type="submit" id="send-btn" disabled class="tactile-btn ml-2 w-7 h-7 rounded-full bg-[#0A84FF] disabled:bg-[#2C2C2E] disabled:text-[#8E8E93] text-white flex items-center justify-center shrink-0 transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </form>
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== AUTHENTICATION MODAL (LOG IN / SIGN UP) ==================== -->
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="ios-modal-glass animate-modal-in border border-white/15 rounded-[24px] w-full max-w-md p-6 shadow-2xl">
+            <div class="flex flex-col items-center text-center mb-5">
+                <div class="w-14 h-14 rounded-[18px] bg-gradient-to-b from-[#1A8CFF] to-[#0A84FF] flex items-center justify-center shadow-lg mb-3">
+                    <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 3c5.5 0 10 3.58 10 8s-4.5 8-10 8c-1.24 0-2.43-.18-3.53-.5C5.55 21 2 21 2 21c2.33-2.33 2.7-3.9 2.75-4.5C3.05 15.07 2 13.13 2 11c0-4.42 4.5-8 10-8z"/>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-bold text-white">Welcome to Chat</h2>
+                <p class="text-[13px] text-[#8E8E93] mt-1">Sign in or create an account with a username and password. No email required.</p>
+            </div>
+
+            <!-- iOS Segmented Control: Log In vs Create Account -->
+            <div class="grid grid-cols-2 bg-[#1C1C1E] p-1 rounded-xl text-xs font-semibold mb-5">
+                <button type="button" id="auth-tab-login" class="tactile-btn py-2 rounded-lg bg-[#2C2C2E] text-white shadow transition">Log In</button>
+                <button type="button" id="auth-tab-signup" class="tactile-btn py-2 rounded-lg text-[#8E8E93] hover:text-white transition">Create Account</button>
+            </div>
+
+            <!-- LOG IN FORM -->
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-1.5">Username</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E8E93] font-medium">@</span>
+                        <input id="login-username" type="text" required autocomplete="username" maxlength="20" placeholder="username" class="w-full bg-[#1C1C1E] border border-white/15 rounded-xl pl-8 pr-3.5 py-2.5 text-white text-[15px] focus:outline-none focus:border-[#0A84FF]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-1.5">Password</label>
+                    <input id="login-password" type="password" required autocomplete="current-password" minlength="4" placeholder="Password" class="w-full bg-[#1C1C1E] border border-white/15 rounded-xl px-3.5 py-2.5 text-white text-[15px] focus:outline-none focus:border-[#0A84FF]">
+                </div>
+
+                <button type="submit" id="login-submit-btn" class="tactile-btn w-full py-3 rounded-xl bg-[#0A84FF] hover:bg-[#0070E0] text-white font-semibold text-[15px] transition shadow-lg mt-2">
+                    Log In
+                </button>
+            </form>
+
+            <!-- CREATE ACCOUNT FORM -->
+            <form id="signup-form" class="hidden space-y-3.5">
+                <!-- Avatar Preview & Picker -->
+                <div class="flex flex-col items-center gap-2.5 pb-1">
+                    <div id="signup-avatar-preview" class="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                        ?
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap justify-center">
+                        <button type="button" data-color="from-blue-500 to-indigo-600" class="signup-color-btn w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 ring-2 ring-white"></button>
+                        <button type="button" data-color="from-emerald-500 to-teal-700" class="signup-color-btn w-6 h-6 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700"></button>
+                        <button type="button" data-color="from-pink-500 to-rose-600" class="signup-color-btn w-6 h-6 rounded-full bg-gradient-to-br from-pink-500 to-rose-600"></button>
+                        <button type="button" data-color="from-amber-500 to-orange-600" class="signup-color-btn w-6 h-6 rounded-full bg-gradient-to-br from-amber-500 to-orange-600"></button>
+                        <button type="button" data-color="from-purple-500 to-violet-700" class="signup-color-btn w-6 h-6 rounded-full bg-gradient-to-br from-purple-500 to-violet-700"></button>
+                        <button type="button" data-emoji="😎" class="signup-emoji-btn w-7 h-7 rounded-full bg-white/10 text-sm flex items-center justify-center hover:bg-white/20">😎</button>
+                        <button type="button" data-emoji="🦊" class="signup-emoji-btn w-7 h-7 rounded-full bg-white/10 text-sm flex items-center justify-center hover:bg-white/20">🦊</button>
+                        <button type="button" data-emoji="🚀" class="signup-emoji-btn w-7 h-7 rounded-full bg-white/10 text-sm flex items-center justify-center hover:bg-white/20">🚀</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-1">Display Name</label>
+                    <input id="signup-display-name" type="text" required maxlength="28" placeholder="Display Name" class="w-full bg-[#1C1C1E] border border-white/15 rounded-xl px-3.5 py-2.5 text-white text-[15px] focus:outline-none focus:border-[#0A84FF]">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-1">Username</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E8E93] font-medium">@</span>
+                        <input id="signup-username" type="text" required autocomplete="username" maxlength="20" placeholder="username" class="w-full bg-[#1C1C1E] border border-white/15 rounded-xl pl-8 pr-3.5 py-2.5 text-white text-[15px] focus:outline-none focus:border-[#0A84FF]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-1">Password</label>
+                    <input id="signup-password" type="password" required autocomplete="new-password" minlength="4" placeholder="Password (min 4 characters)" class="w-full bg-[#1C1C1E] border border-white/15 rounded-xl px-3.5 py-2.5 text-white text-[15px] focus:outline-none focus:border-[#0A84FF]">
+                </div>
+
+                <button type="submit" id="signup-submit-btn" class="tactile-btn w-full py-3 rounded-xl bg-[#0A84FF] hover:bg-[#0070E0] text-white font-semibold text-[15px] transition shadow-lg mt-1">
+                    Create Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== PROFILE SETTINGS MODAL ==================== -->
+    <div id="profile-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="ios-modal-glass animate-modal-in border border-white/15 rounded-[24px] w-full max-w-md p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-white">Account Settings</h2>
+                <button id="close-profile-modal" class="tactile-btn w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70">✕</button>
+            </div>
+
+            <form id="profile-form" class="space-y-4">
+                <!-- Avatar Preview & Picker -->
+                <div class="flex flex-col items-center gap-3 pb-1">
+                    <div id="modal-avatar-preview" class="w-20 h-20 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-2xl font-bold text-white shadow-lg">
+                        ?
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap justify-center">
+                        <button type="button" data-color="from-blue-500 to-indigo-600" class="avatar-color-btn w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 ring-2 ring-white"></button>
+                        <button type="button" data-color="from-emerald-500 to-teal-700" class="avatar-color-btn w-6 h-6 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700"></button>
+                        <button type="button" data-color="from-pink-500 to-rose-600" class="avatar-color-btn w-6 h-6 rounded-full bg-gradient-to-br from-pink-500 to-rose-600"></button>
+                        <button type="button" data-color="from-amber-500 to-orange-600" class="avatar-color-btn w-6 h-6 rounded-full bg-gradient-to-br from-amber-500 to-orange-600"></button>
+                        <button type="button" data-color="from-purple-500 to-violet-700" class="avatar-color-btn w-6 h-6 rounded-full bg-gradient-to-br from-purple-500 to-violet-700"></button>
+                        <button type="button" data-emoji="😎" class="avatar-emoji-btn w-7 h-7 rounded-full bg-white/10 text-sm flex items-center justify-center hover:bg-white/20">😎</button>
+                        <button type="button" data-emoji="🦊" class="avatar-emoji-btn w-7 h-7 rounded-full bg-white/10 text-sm flex items-center justify-center hover:bg-white/20">🦊</button>
+                        <button type="button" data-emoji="🚀" class="avatar-emoji-btn w-7 h-7 rounded-full bg-white/10 text-sm flex items-center justify-center hover:bg-white/20">🚀</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-1">Display Name</label>
+                    <input id="input-display-name" type="text" required maxlength="28" placeholder="Display Name" class="w-full bg-[#1C1C1E] border border-white/15 rounded-xl px-3.5 py-2.5 text-white text-[15px] focus:outline-none focus:border-[#0A84FF]">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-1">Username</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E8E93] font-medium">@</span>
+                        <input id="input-username" type="text" readonly class="w-full bg-[#1C1C1E]/60 border border-white/10 rounded-xl pl-8 pr-3.5 py-2.5 text-[#8E8E93] text-[15px] cursor-not-allowed">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-1">New Password (Optional)</label>
+                    <input id="input-new-password" type="password" minlength="4" placeholder="Leave blank to keep current password" class="w-full bg-[#1C1C1E] border border-white/15 rounded-xl px-3.5 py-2.5 text-white text-[15px] focus:outline-none focus:border-[#0A84FF]">
+                </div>
+
+                <button type="submit" id="save-profile-btn" class="tactile-btn w-full py-3 rounded-xl bg-[#0A84FF] hover:bg-[#0070E0] text-white font-semibold text-[15px] transition shadow-lg">
+                    Save Changes
+                </button>
+            </form>
+
+            <!-- Log Out / Switch Account -->
+            <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+                <button type="button" id="logout-btn" class="tactile-btn w-full py-2.5 rounded-xl bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[#FF453A] font-semibold text-sm transition">
+                    Log Out / Switch Account
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FRIENDS & REQUESTS MODAL ==================== -->
+    <div id="friends-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="ios-modal-glass animate-modal-in border border-white/15 rounded-[24px] w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <!-- ==================== FIREBASE & APP LOGIC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 1. Firebase Initialization using mandatory environment globals
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'chat-dark-app';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Session Storage Key for persistent username login across reloads
+        const SESSION_KEY = `chat_session_${appId}`;
+
+        // 2. Sound Synthesizer (Authentic iOS-style swoosh & pop via Tone.js)
+        class SoundEffects {
+            constructor() {
+                this.enabled = true;
+                this.initialized = false;
+            }
+            async init() {
+                if (this.initialized || !window.Tone) return;
+                try {
+                    await Tone.start();
+                    this.initialized = true;
+                } catch (e) {
+                    console.warn("Audio context deferred until user interaction");
+                }
+            }
+            async playSend() {
+                if (!this.enabled) return;
+                await this.init();
+                try {
+                    const synth = new Tone.Synth({
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.005, decay: 0.08, sustain: 0, release: 0.05 }
+                    }).toDestination();
+                    synth.volume.value = -14;
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("G5", "32n", now);
+                    synth.triggerAttackRelease("C6", "32n", now + 0.045);
+                } catch (e) {}
+            }
+            async playReceive() {
+                if (!this.enabled) return;
+                await this.init();
+                try {
+                    const synth = new Tone.Synth({
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.005, decay: 0.12, sustain: 0, release: 0.08 }
+                    }).toDestination();
+                    synth.volume.value = -14;
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("E5", "32n", now);
+                    synth.triggerAttackRelease("B5", "16n", now + 0.05);
+                } catch (e) {}
+            }
+            async playTapback() {
+                if (!this.enabled) return;
+                await this.init();
+                try {
+                    const synth = new Tone.MembraneSynth().toDestination();
+                    synth.volume.value = -18;
+                    synth.triggerAttackRelease("C4", "32n");
+                } catch (e) {}
+            }
+        }
+        const sfx = new SoundEffects();
+
+        // 3. Global Reactive State
+        const state = {
+            authUser: null,
+            activeProfileId: null, // Lowercase username used as unique account ID
+            myProfile: null,
+            allUsers: [],
+            friendships: [],
+            messages: [],
+            activeChatPeerId: null,
+            pinnedIds: new Set(),
+            activeFriendTab: 'discover',
+            selectedAvatarColor: 'from-blue-500 to-indigo-600',
+            selectedAvatarEmoji: '',
+            signupAvatarColor: 'from-blue-500 to-indigo-600',
+            signupAvatarEmoji: '',
+            activeTapbackMsg: null,
+            lastKnownMsgCount: 0,
+            justSentMsgText: null,
+            lastRenderedMsgIds: new Set(),
+            unsubUsers: null,
+            unsubFriendships: null,
+            unsubMessages: null
+        };
+
+        // 4. Web Crypto SHA-256 Password Hashing with Salt
+        async function hashPassword(password, salt) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(`${salt}::${password}`);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function generateSalt() {
+            const arr = new Uint8Array(16);
+            crypto.getRandomValues(arr);
+            return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // 5. Utility Functions
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-[#FF453A]' : type === 'success' ? 'bg-[#30D158]' : 'bg-[#2C2C2E] border border-white/15';
+            toast.className = `${bg} text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl transition-all duration-300 transform translate-y-0 opacity-100`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2800);
+        }
+
+        function getInitials(name) {
+            if (!name) return '?';
+            const parts = name.trim().split(/\s+/);
+            if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        }
+
+        function formatMessageTime(ts) {
+            if (!ts) return '';
+            const date = ts.toDate ? ts.toDate() : new Date(ts);
+            const now = new Date();
+            const isToday = date.toDateString() === now.toDateString();
+            if (isToday) {
+                return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            }
+            const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+            if (diffDays < 7) {
+                return date.toLocaleDateString([], { weekday: 'short' });
+            }
+            return date.toLocaleDateString([], { month: 'numeric', day: 'numeric', year: '2-digit' });
+        }
+
+        function getConversationId(uid1, uid2) {
+            return [uid1, uid2].sort().join('_');
+        }
+
+        function renderAvatarHTML(user, sizeClasses = 'w-11 h-11 text-sm') {
+            const color = user?.avatarColor || 'from-blue-500 to-indigo-600';
+            const content = user?.avatarEmoji ? user.avatarEmoji : getInitials(user?.displayName || '?');
+            return `<div class="${sizeClasses} rounded-full bg-gradient-to-br ${color} flex items-center justify-center font-bold text-white shrink-0 shadow-inner">${content}</div>`;
+        }
+
+        function getUserById(uid) {
+            return state.allUsers.find(u => u.uid === uid || u.username === uid) || {
+                uid,
+                displayName: uid || 'Unknown User',
+                username: uid || 'user',
+                avatarColor: 'from-zinc-600 to-zinc-800'
+            };
+        }
+
+        // 6. Authentication & Firestore Listeners (Adhering strictly to Rules 1, 2, 3)
+        async function initAuthAndData() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth failed:", err);
+                showToast("Connection error. Please refresh.", "error");
+            }
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) return;
+            state.authUser = user;
+
+            // Subscribe to global users list so Search & Account lookups work immediately
+            subscribeToUsers();
+
+            // Check saved login session in localStorage
+            let savedUsername = null;
+            try {
+                savedUsername = localStorage.getItem(SESSION_KEY);
+            } catch (e) {}
+
+            if (savedUsername) {
+                try {
+                    const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', savedUsername);
+                    const snap = await getDoc(userDocRef);
+                    if (snap.exists()) {
+                        completeAccountSignIn({ uid: snap.id, ...snap.data() }, true);
+                        return;
+                    }
+                } catch (err) {
+                    console.error("Session restore error:", err);
+                }
+            }
+
+            // No active session -> show Log In / Create Account modal
+            openAuthModal('login');
+        });
+
+        function completeAccountSignIn(accountData, silent = false) {
+            const normalizedUsername = (accountData.username || accountData.uid).toLowerCase();
+            state.activeProfileId = normalizedUsername;
+            state.myProfile = { ...accountData, uid: normalizedUsername, username: normalizedUsername };
+            state.activeChatPeerId = null;
+            state.lastKnownMsgCount = 0;
+            state.lastRenderedMsgIds.clear();
+
+            try {
+                localStorage.setItem(SESSION_KEY, normalizedUsername);
+            } catch (e) {}
+
+            updateHeaderProfileUI();
+            document.getElementById('auth-modal').classList.add('hidden');
+            document.getElementById('profile-modal').classList.add('hidden');
+            document.getElementById('active-chat-view').classList.add('hidden');
+            document.getElementById('empty-chat-state').classList.remove('hidden');
+
+            // Attach account-scoped real-time listeners
+            subscribeToFriendships();
+            subscribeToMessages();
+
+            if (!silent) {
+                showToast(`Signed in as @${normalizedUsername}`, 'success');
+            }
+        }
+
+        function subscribeToUsers() {
+            if (!state.authUser) return;
+            if (state.unsubUsers) state.unsubUsers();
+
+            const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'users');
+            state.unsubUsers = onSnapshot(usersCol, (snapshot) => {
+                const list = [];
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    list.push({ uid: docSnap.id, ...data });
+                });
+                state.allUsers = list;
+
+                if (state.activeProfileId) {
+                    const found = list.find(u => u.uid === state.activeProfileId);
+                    if (found) {
+                        state.myProfile = found;
+                        updateHeaderProfileUI();
+                    }
+                }
+
+                renderConversationsList();
+                renderFriendsModalContent();
+                if (state.activeChatPeerId) {
+                    updateActiveChatHeader();
+                }
+            }, (err) => {
+                console.error("Users listener error:", err);
+            });
+        }
+
+        function subscribeToFriendships() {
+            if (!state.authUser || !state.activeProfileId) return;
+            if (state.unsubFriendships) state.unsubFriendships();
+
+            // Single-field array-contains query (Rule 2: No compound queries)
+            const friendsCol = collection(db, 'artifacts', appId, 'public', 'data', 'friendships');
+            const q = query(friendsCol, where('users', 'array-contains', state.activeProfileId));
+
+            state.unsubFriendships = onSnapshot(q, (snapshot) => {
+                const list = [];
+                snapshot.forEach(docSnap => {
+                    list.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                state.friendships = list;
+                updateFriendBadges();
+                renderFriendsModalContent();
+                renderConversationsList();
+            }, (err) => {
+                console.error("Friendships listener error:", err);
+            });
+        }
+
+        function subscribeToMessages() {
+            if (!state.authUser || !state.activeProfileId) return;
+            if (state.unsubMessages) state.unsubMessages();
+
+            // Single-field array-contains query for participant messages, sorted client-side
+            const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
+            const q = query(msgsCol, where('participants', 'array-contains', state.activeProfileId));
+
+            state.unsubMessages = onSnapshot(q, (snapshot) => {
+                const all = [];
+                snapshot.forEach(docSnap => {
+                    all.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                // Sort chronologically in JS memory
+                all.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+
+                // Play receive chime when a new incoming message arrives
+                const myIncoming = all.filter(m => m.receiverId === state.activeProfileId);
+                if (state.lastKnownMsgCount > 0 && myIncoming.length > state.lastKnownMsgCount) {
+                    const newest = myIncoming[myIncoming.length - 1];
+                    if (newest && newest.senderId !== state.activeProfileId) {
+                        sfx.playReceive();
+                    }
+                }
+                state.lastKnownMsgCount = myIncoming.length;
+
+                state.messages = all;
+                renderConversationsList();
+                if (state.activeChatPeerId) {
+                    renderActiveMessages();
+                    markActiveChatAsRead();
+                }
+            }, (err) => {
+                console.error("Messages listener error:", err);
+            });
+        }
+
+        // 7. Authentication Modal (Log In & Create Account)
+        function openAuthModal(defaultTab = 'login') {
+            const modal = document.getElementById('auth-modal');
+            modal.classList.remove('hidden');
+            switchAuthTab(defaultTab);
+        }
+
+        function switchAuthTab(tab) {
+            const loginTab = document.getElementById('auth-tab-login');
+            const signupTab = document.getElementById('auth-tab-signup');
+            const loginForm = document.getElementById('login-form');
+            const signupForm = document.getElementById('signup-form');
+
+            if (tab === 'login') {
+                loginTab.classList.add('bg-[#2C2C2E]', 'text-white', 'shadow');
+                loginTab.classList.remove('text-[#8E8E93]');
+                signupTab.classList.remove('bg-[#2C2C2E]', 'text-white', 'shadow');
+                signupTab.classList.add('text-[#8E8E93]');
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+            } else {
+                signupTab.classList.add('bg-[#2C2C2E]', 'text-white', 'shadow');
+                signupTab.classList.remove('text-[#8E8E93]');
+                loginTab.classList.remove('bg-[#2C2C2E]', 'text-white', 'shadow');
+                loginTab.classList.add('text-[#8E8E93]');
+                signupForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                updateSignupAvatarPreview();
+            }
+        }
+
+        document.getElementById('auth-tab-login').addEventListener('click', () => switchAuthTab('login'));
+        document.getElementById('auth-tab-signup').addEventListener('click', () => switchAuthTab('signup'));
+
+        function updateSignupAvatarPreview() {
+            const preview = document.getElementById('signup-avatar-preview');
+            const nameVal = document.getElementById('signup-display-name').value || '?';
+            preview.className = `w-16 h-16 rounded-full bg-gradient-to-br ${state.signupAvatarColor} flex items-center justify-center text-xl font-bold text-white shadow-lg transition`;
+            preview.textContent = state.signupAvatarEmoji || getInitials(nameVal);
+        }
+
+        document.getElementById('signup-display-name').addEventListener('input', updateSignupAvatarPreview);
+
+        document.querySelectorAll('.signup-color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.signupAvatarColor = btn.dataset.color;
+                state.signupAvatarEmoji = '';
+                document.querySelectorAll('.signup-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-white'));
+                btn.classList.add('ring-2', 'ring-white');
+                updateSignupAvatarPreview();
+            });
+        });
+
+        document.querySelectorAll('.signup-emoji-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.signupAvatarEmoji = btn.dataset.emoji;
+                updateSignupAvatarPreview();
+            });
+        });
+
+        // Handle Create Account Submit
+        document.getElementById('signup-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!state.authUser) return;
+
+            const displayName = document.getElementById('signup-display-name').value.trim();
+            const rawUsername = document.getElementById('signup-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+            const password = document.getElementById('signup-password').value;
+
+            if (!displayName || !rawUsername) {
+                showToast("Enter a display name and valid username.", "error");
+                return;
+            }
+            if (password.length < 4) {
+                showToast("Password must be at least 4 characters.", "error");
+                return;
+            }
+
+            const btn = document.getElementById('signup-submit-btn');
+            btn.disabled = true;
+            btn.textContent = 'Creating Account...';
+
+            try {
+                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', rawUsername);
+                const existingSnap = await getDoc(userDocRef);
+
+                if (existingSnap.exists()) {
+                    showToast(`@${rawUsername} is already taken. Try logging in or choose another.`, "error");
+                    btn.disabled = false;
+                    btn.textContent = 'Create Account';
+                    return;
+                }
+
+                const salt = generateSalt();
+                const passwordHash = await hashPassword(password, salt);
+
+                const newAccount = {
+                    uid: rawUsername,
+                    username: rawUsername,
+                    displayName,
+                    passwordSalt: salt,
+                    passwordHash,
+                    avatarColor: state.signupAvatarColor,
+                    avatarEmoji: state.signupAvatarEmoji,
+                    createdAtMs: Date.now()
+                };
+
+                await setDoc(userDocRef, newAccount);
+                document.getElementById('signup-form').reset();
+                completeAccountSignIn(newAccount, false);
+            } catch (err) {
+                console.error("Sign up error:", err);
+                showToast("Could not create account. Try again.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Create Account';
+            }
+        });
+
+        // Handle Log In Submit
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!state.authUser) return;
+
+            const rawUsername = document.getElementById('login-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+            const password = document.getElementById('login-password').value;
+
+            if (!rawUsername || !password) {
+                showToast("Enter your username and password.", "error");
+                return;
+            }
+
+            const btn = document.getElementById('login-submit-btn');
+            btn.disabled = true;
+            btn.textContent = 'Signing In...';
+
+            try {
+                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', rawUsername);
+                const snap = await getDoc(userDocRef);
+
+                if (!snap.exists()) {
+                    showToast(`No account found for @${rawUsername}.`, "error");
+                    btn.disabled = false;
+                    btn.textContent = 'Log In';
+                    return;
+                }
+
+                const accountData = snap.data();
+                const candidateHash = await hashPassword(password, accountData.passwordSalt || '');
+
+                if (candidateHash !== accountData.passwordHash) {
+                    showToast("Incorrect password. Please try again.", "error");
+                    btn.disabled = false;
+                    btn.textContent = 'Log In';
+                    return;
+                }
+
+                document.getElementById('login-form').reset();
+                completeAccountSignIn({ uid: snap.id, ...accountData }, false);
+            } catch (err) {
+                console.error("Login error:", err);
+                showToast("Login failed. Try again.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Log In';
+            }
+        });
+
+        // 8. Profile Settings Modal & Log Out
+        function updateHeaderProfileUI() {
+            if (!state.myProfile) {
+                document.getElementById('my-name-header').textContent = 'Sign In';
+                document.getElementById('my-handle-header').textContent = '@username';
+                const avatarEl = document.getElementById('my-avatar-header');
+                avatarEl.className = 'w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-xs font-bold text-white shadow-inner';
+                avatarEl.textContent = '?';
+                return;
+            }
+            const p = state.myProfile;
+            document.getElementById('my-name-header').textContent = p.displayName;
+            document.getElementById('my-handle-header').textContent = `@${p.username}`;
+            const avatarEl = document.getElementById('my-avatar-header');
+            avatarEl.className = `w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-inner bg-gradient-to-br ${p.avatarColor || 'from-blue-500 to-indigo-600'}`;
+            avatarEl.textContent = p.avatarEmoji || getInitials(p.displayName);
+        }
+
+        function openProfileModal() {
+            if (!state.myProfile) {
+                openAuthModal('login');
+                return;
+            }
+            const modal = document.getElementById('profile-modal');
+            modal.classList.remove('hidden');
+
+            document.getElementById('input-display-name').value = state.myProfile.displayName || '';
+            document.getElementById('input-username').value = state.myProfile.username || '';
+            document.getElementById('input-new-password').value = '';
+            state.selectedAvatarColor = state.myProfile.avatarColor || 'from-blue-500 to-indigo-600';
+            state.selectedAvatarEmoji = state.myProfile.avatarEmoji || '';
+            updateModalAvatarPreview();
+        }
+
+        function updateModalAvatarPreview() {
+            const preview = document.getElementById('modal-avatar-preview');
+            const nameVal = document.getElementById('input-display-name').value || '?';
+            preview.className = `w-20 h-20 rounded-full bg-gradient-to-br ${state.selectedAvatarColor} flex items-center justify-center text-2xl font-bold text-white shadow-lg transition`;
+            preview.textContent = state.selectedAvatarEmoji || getInitials(nameVal);
+        }
+
+        document.getElementById('input-display-name').addEventListener('input', updateModalAvatarPreview);
+
+        document.querySelectorAll('.avatar-color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.selectedAvatarColor = btn.dataset.color;
+                state.selectedAvatarEmoji = '';
+                document.querySelectorAll('.avatar-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-white'));
+                btn.classList.add('ring-2', 'ring-white');
+                updateModalAvatarPreview();
+            });
+        });
+
+        document.querySelectorAll('.avatar-emoji-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.selectedAvatarEmoji = btn.dataset.emoji;
+                updateModalAvatarPreview();
+            });
+        });
+
+        document.getElementById('profile-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!state.authUser || !state.myProfile) return;
+
+            const displayName = document.getElementById('input-display-name').value.trim();
+            const newPassword = document.getElementById('input-new-password').value;
+
+            if (!displayName) {
+                showToast("Display name cannot be empty.", "error");
+                return;
+            }
+            if (newPassword && newPassword.length < 4) {
+                showToast("New password must be at least 4 characters.", "error");
+                return;
+            }
+
+            const saveBtn = document.getElementById('save-profile-btn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            try {
+                const updates = {
+                    displayName,
+                    avatarColor: state.selectedAvatarColor,
+                    avatarEmoji: state.selectedAvatarEmoji,
+                    updatedAtMs: Date.now()
+                };
+
+                if (newPassword) {
+                    const salt = generateSalt();
+                    updates.passwordSalt = salt;
+                    updates.passwordHash = await hashPassword(newPassword, salt);
+                }
+
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', state.activeProfileId), updates);
+                state.myProfile = { ...state.myProfile, ...updates };
+                updateHeaderProfileUI();
+                document.getElementById('profile-modal').classList.add('hidden');
+                showToast("Account settings updated", "success");
+            } catch (err) {
+                console.error("Update profile error:", err);
+                showToast("Could not update profile.", "error");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save Changes';
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            if (state.unsubFriendships) state.unsubFriendships();
+            if (state.unsubMessages) state.unsubMessages();
+
+            state.activeProfileId = null;
+            state.myProfile = null;
+            state.friendships = [];
+            state.messages = [];
+            state.activeChatPeerId = null;
+            state.pinnedIds.clear();
+            state.lastRenderedMsgIds.clear();
+
+            try {
+                localStorage.removeItem(SESSION_KEY);
+            } catch (e) {}
+
+            updateHeaderProfileUI();
+            updateFriendBadges();
+            renderConversationsList();
+            document.getElementById('profile-modal').classList.add('hidden');
+            document.getElementById('active-chat-view').classList.add('hidden');
+            document.getElementById('empty-chat-state').classList.remove('hidden');
+            openAuthModal('login');
+            showToast("Logged out", "info");
+        });
+
+        // 9. Friends & Friend Requests System
+        function getFriendshipWith(peerUid) {
+            return state.friendships.find(f => Array.isArray(f.users) && f.users.includes(peerUid));
+        }
+
+        function updateFriendBadges() {
+            const incoming = state.friendships.filter(f => f.status === 'pending' && f.requestedTo === state.activeProfileId);
+            const count = incoming.length;
+            const headerBadge = document.getElementById('friend-req-badge');
+            const modalBadge = document.getElementById('modal-req-count');
+
+            if (count > 0) {
+                headerBadge.textContent = count;
+                headerBadge.classList.remove('hidden');
+                modalBadge.textContent = count;
+                modalBadge.classList.remove('hidden');
+            } else {
+                headerBadge.classList.add('hidden');
+                modalBadge.classList.add('hidden');
+            }
+        }
+
+        function openFriendsModal(defaultTab = 'discover') {
+            if (!state.myProfile) {
+                openAuthModal('login');
+                return;
+            }
+            state.activeFriendTab = defaultTab;
+            document.getElementById('friends-modal').classList.remove('hidden');
+            updateFriendTabUI();
+            renderFriendsModalContent();
+        }
+
+        function updateFriendTabUI() {
+            document.querySelectorAll('.friend-tab-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === state.activeFriendTab;
+                if (isActive) {
+                    btn.classList.add('bg-[#2C2C2E]', 'text-white', 'shadow');
+                    btn.classList.remove('text-[#8E8E93]');
+                } else {
+                    btn.classList.remove('bg-[#2C2C2E]', 'text-white', 'shadow');
+                    btn.classList.add('text-[#8E8E93]');
+                }
+            });
+            const searchWrap = document.getElementById('friend-search-wrapper');
+            searchWrap.classList.toggle('hidden', state.activeFriendTab !== 'discover');
+        }
+
+        function renderFriendsModalContent() {
+            const container = document.getElementById('friends-modal-content');
+            if (!container) return;
+            const searchWrap = document.getElementById('friend-search-wrapper');
+            const queryText = (document.getElementById('friend-search-input').value || '').toLowerCase().replace(/^@/, '');
+            container.innerHTML = '';
+
+            if (state.activeFriendTab === 'discover') {
+                searchWrap.classList.remove('hidden');
+                const others = state.allUsers.filter(u => u.uid !== state.activeProfileId && (
+                    !queryText ||
+                    (u.displayName && u.displayName.toLowerCase().includes(queryText)) ||
+                    (u.username && u.username.toLowerCase().includes(queryText))
+                ));
+
+                if (others.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-10 text-[#8E8E93] text-sm">
+                            <p class="mb-2">No accounts found matching "${escapeHTML(queryText)}".</p>
+                            <p class="text-xs">Create another account in a separate window or log out to register a friend's account!</p>
+                        </div>`;
+                    return;
+                }
+
+                others.forEach(user => {
+                    const fs = getFriendshipWith(user.uid);
+                    let actionHTML = '';
+
+                    if (!fs) {
+                        actionHTML = `<button data-add-uid="${user.uid}" class="tactile-btn add-friend-btn px-3.5 py-1.5 rounded-full bg-[#0A84FF] hover:bg-[#0070E0] text-white text-xs font-semibold transition">Add Friend</button>`;
+                    } else if (fs.status === 'accepted') {
+                        actionHTML = `<button data-chat-uid="${user.uid}" class="tactile-btn start-chat-user-btn px-3.5 py-1.5 rounded-full bg-[#30D158]/20 text-[#30D158] hover:bg-[#30D158]/30 text-xs font-semibold transition">Message</button>`;
+                    } else if (fs.status === 'pending' && fs.requestedBy === state.activeProfileId) {
+                        actionHTML = `<span class="px-3 py-1.5 rounded-full bg-white/10 text-[#8E8E93] text-xs font-medium">Requested</span>`;
+                    } else if (fs.status === 'pending' && fs.requestedTo === state.activeProfileId) {
+                        actionHTML = `<button data-accept-id="${fs.id}" class="tactile-btn accept-friend-btn px-3.5 py-1.5 rounded-full bg-[#30D158] text-white text-xs font-semibold transition">Accept</button>`;
+                    }
+
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between p-3 rounded-2xl bg-[#1C1C1E]/80 border border-white/[0.06]';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${renderAvatarHTML(user, 'w-10 h-10 text-sm')}
+                            <div class="truncate">
+                                <div class="text-sm font-semibold text-white truncate">${user.displayName}</div>
+                                <div class="text-xs text-[#8E8E93] truncate">@${user.username}</div>
+                            </div>
+                        </div>
+                        <div class="shrink-0 ml-2">${actionHTML}</div>
+                    `;
+                    container.appendChild(row);
+                });
+
+            } else if (state.activeFriendTab === 'requests') {
+                searchWrap.classList.add('hidden');
+                const incoming = state.friendships.filter(f => f.status === 'pending' && f.requestedTo === state.activeProfileId);
+                const outgoing = state.friendships.filter(f => f.status === 'pending' && f.requestedBy === state.activeProfileId);
+
+                if (incoming.length === 0 && outgoing.length === 0) {
+                    container.innerHTML = `<div class="text-center py-10 text-[#8E8E93] text-sm">No pending friend requests.</div>`;
+                    return;
+                }
+
+                if (incoming.length > 0) {
+                    const label = document.createElement('div');
+                    label.className = 'text-xs font-semibold text-[#8E8E93] uppercase tracking-wider mb-1';
+                    label.textContent = 'Incoming Requests';
+                    container.appendChild(label);
+
+                    incoming.forEach(req => {
+                        const sender = getUserById(req.requestedBy);
+                        const row = document.createElement('div');
+                        row.className = 'flex items-center justify-between p-3 rounded-2xl bg-[#1C1C1E] border border-white/10';
+                        row.innerHTML = `
+                            <div class="flex items-center gap-3 min-w-0">
+                                ${renderAvatarHTML(sender, 'w-10 h-10 text-sm')}
+                                <div class="truncate">
+                                    <div class="text-sm font-semibold text-white truncate">${sender.displayName}</div>
+                                    <div class="text-xs text-[#8E8E93] truncate">@${sender.username}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button data-accept-id="${req.id}" class="accept-friend-btn px-3 py-1.5 rounded-full bg-[#30D158] text-white text-xs font-semibold">Accept</button>
+                                <button data-decline-id="${req.id}" class="decline-friend-btn px-3 py-1.5 rounded-full bg-white/10 hover:bg-[#FF453A]/20 text-[#FF453A] text-xs font-semibold">Decline</button>
+                            </div>
+                        `;
+                        container.appendChild(row);
+                    });
+                }
+
+                if (outgoing.length > 0) {
+                    const label = document.createElement('div');
+                    label.className = 'text-xs font-semibold text-[#8E8E93] uppercase tracking-wider mt-4 mb-1';
+                    label.textContent = 'Sent Requests';
+                    container.appendChild(label);
+
+                    outgoing.forEach(req => {
+                        const target = getUserById(req.requestedTo);
+                        const row = document.createElement('div');
+                        row.className = 'flex items-center justify-between p-3 rounded-2xl bg-[#1C1C1E]/60';
+                        row.innerHTML = `
+                            <div class="flex items-center gap-3">
+                                ${renderAvatarHTML(target, 'w-9 h-9 text-xs')}
+                                <div>
+                                    <div class="text-sm font-medium text-white">${target.displayName}</div>
+                                    <div class="text-xs text-[#8E8E93]">@${target.username}</div>
+                                </div>
+                            </div>
+                            <button data-decline-id="${req.id}" class="decline-friend-btn text-xs text-[#8E8E93] hover:text-white px-2.5 py-1 rounded-full bg-white/5">Cancel</button>
+                        `;
+                        container.appendChild(row);
+                    });
+                }
+
+            } else if (state.activeFriendTab === 'friends') {
+                searchWrap.classList.add('hidden');
+                const accepted = state.friendships.filter(f => f.status === 'accepted');
+                const friendUsers = accepted.map(f => ({
+                    user: getUserById(f.users.find(id => id !== state.activeProfileId)),
+                    friendshipId: f.id
+                }));
+
+                if (friendUsers.length === 0) {
+                    container.innerHTML = `<div class="text-center py-10 text-[#8E8E93] text-sm">You haven't added any friends yet. Switch to "Find People" to search by @username!</div>`;
+                    return;
+                }
+
+                friendUsers.forEach(({ user, friendshipId }) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between p-3 rounded-2xl bg-[#1C1C1E]/80 border border-white/[0.06]';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${renderAvatarHTML(user, 'w-10 h-10 text-sm')}
+                            <div class="truncate">
+                                <div class="text-sm font-semibold text-white truncate">${user.displayName}</div>
+                                <div class="text-xs text-[#8E8E93] truncate">@${user.username}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button data-chat-uid="${user.uid}" class="start-chat-user-btn px-3.5 py-1.5 rounded-full bg-[#0A84FF] text-white text-xs font-semibold">Chat</button>
+                            ${friendshipId ? `<button data-remove-id="${friendshipId}" title="Unfriend" class="remove-friend-btn w-7 h-7 rounded-full bg-white/5 hover:bg-[#FF453A]/20 text-[#8E8E93] hover:text-[#FF453A] flex items-center justify-center text-xs">✕</button>` : ''}
+                        </div>
+                    `;
+                    container.appendChild(row);
+                });
+            }
+        }
+
+        // Delegate friend modal button actions
+        document.getElementById('friends-modal-content').addEventListener('click', async (e) => {
+            const addBtn = e.target.closest('.add-friend-btn');
+            const acceptBtn = e.target.closest('.accept-friend-btn');
+            const declineBtn = e.target.closest('.decline-friend-btn, .remove-friend-btn');
+            const chatBtn = e.target.closest('.start-chat-user-btn');
+
+            if (addBtn && state.authUser && state.activeProfileId) {
+                const targetUid = addBtn.dataset.addUid;
+                addBtn.disabled = true;
+                addBtn.textContent = 'Sending...';
+                try {
+                    const pairId = getConversationId(state.activeProfileId, targetUid);
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'friendships', pairId), {
+                        users: [state.activeProfileId, targetUid],
+                        requestedBy: state.activeProfileId,
+                        requestedTo: targetUid,
+                        status: 'pending',
+                        updatedAtMs: Date.now()
+                    });
+                    showToast("Friend request sent!", "success");
+                } catch (err) {
+                    console.error("Add friend error:", err);
+                    showToast("Failed to send request", "error");
+                }
+            }
+
+            if (acceptBtn && state.authUser) {
+                const fsId = acceptBtn.dataset.acceptId;
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'friendships', fsId), {
+                        status: 'accepted',
+                        updatedAtMs: Date.now()
+                    });
+                    sfx.playReceive();
+                    showToast("Friend request accepted!", "success");
+                } catch (err) {
+                    console.error("Accept error:", err);
+                }
+            }
+
+            if (declineBtn && state.authUser) {
+                const fsId = declineBtn.dataset.declineId || declineBtn.dataset.removeId;
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'friendships', fsId));
+                    showToast("Removed", "info");
+                } catch (err) {
+                    console.error("Remove error:", err);
+                }
+            }
+
+            if (chatBtn) {
+                const peerUid = chatBtn.dataset.chatUid;
+                document.getElementById('friends-modal').classList.add('hidden');
+                openConversation(peerUid);
+            }
+        });
+
+        // 8. Conversations & Pinned Threads
+        function getAllConversations() {
+            const peerIds = new Set();
+
+            // Include accepted friends
+            state.friendships.filter(f => f.status === 'accepted').forEach(f => {
+                const peer = f.users.find(id => id !== state.activeProfileId);
+                if (peer) peerIds.add(peer);
+            });
+
+            // Include anyone we have exchanged messages with
+            state.messages.forEach(m => {
+                const peer = m.senderId === state.activeProfileId ? m.receiverId : m.senderId;
+                if (peer) peerIds.add(peer);
+            });
+
+            const convos = Array.from(peerIds).map(peerId => {
+                const peer = getUserById(peerId);
+                const threadMsgs = getMessagesForPeer(peerId);
+                const lastMsg = threadMsgs[threadMsgs.length - 1] || null;
+                const unreadCount = threadMsgs.filter(m => m.senderId === peerId && m.receiverId === state.activeProfileId && !m.read).length;
+
+                return {
+                    peer,
+                    lastMsg,
+                    unreadCount,
+                    lastTimeMs: lastMsg ? (lastMsg.createdAtMs || 0) : 0
+                };
+            });
+
+            const searchFilter = (document.getElementById('conversation-search').value || '').toLowerCase();
+            return convos
+                .filter(c => !searchFilter || c.peer.displayName.toLowerCase().includes(searchFilter) || c.peer.username.toLowerCase().includes(searchFilter))
+                .sort((a, b) => b.lastTimeMs - a.lastTimeMs);
+        }
+
+        function getMessagesForPeer(peerId) {
+            return state.messages.filter(m =>
+                (m.senderId === state.activeProfileId && m.receiverId === peerId) ||
+                (m.senderId === peerId && m.receiverId === state.activeProfileId)
+            );
+        }
+
+        function renderConversationsList() {
+            const listEl = document.getElementById('conversations-list');
+            const pinnedSec = document.getElementById('pinned-section');
+            const pinnedListEl = document.getElementById('pinned-list');
+
+            const convos = getAllConversations();
+
+            // Render Pinned Grid
+            const pinnedConvos = convos.filter(c => state.pinnedIds.has(c.peer.uid));
+            if (pinnedConvos.length > 0) {
+                pinnedSec.classList.remove('hidden');
+                pinnedListEl.innerHTML = pinnedConvos.map(c => `
+                    <button data-peer-id="${c.peer.uid}" class="convo-item flex flex-col items-center gap-1.5 p-1.5 rounded-2xl hover:bg-white/[0.06] transition relative">
+                        <div class="relative">
+                            ${renderAvatarHTML(c.peer, 'w-14 h-14 text-lg')}
+                            ${c.unreadCount > 0 ? `<span class="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#0A84FF] ring-2 ring-black"></span>` : ''}
+                        </div>
+                        <span class="text-[11px] text-[#8E8E93] font-medium truncate w-full text-center">${c.peer.displayName.split(' ')[0]}</span>
+                    </button>
+                `).join('');
+            } else {
+                pinnedSec.classList.add('hidden');
+            }
+
+            // Render Main List
+            const unpinnedConvos = convos.filter(c => !state.pinnedIds.has(c.peer.uid));
+            if (unpinnedConvos.length === 0 && pinnedConvos.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-8 text-center flex flex-col items-center justify-center mt-8">
+                        <p class="text-[#8E8E93] text-sm mb-3">No conversations yet.</p>
+                        <button id="sidebar-empty-friends-btn" class="px-4 py-2 rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] text-[#0A84FF] text-xs font-semibold transition">
+                            Add Friends by @username
+                        </button>
+                    </div>`;
+                return;
+            }
+
+            listEl.innerHTML = unpinnedConvos.map(c => {
+                const isSelected = c.peer.uid === state.activeChatPeerId;
+                const previewText = c.lastMsg
+                    ? (c.lastMsg.senderId === state.activeProfileId ? `You: ${c.lastMsg.text}` : c.lastMsg.text)
+                    : `Say hello to @${c.peer.username}`;
+                const timeStr = c.lastMsg ? formatMessageTime(c.lastMsg.createdAtMs) : '';
+
+                return `
+                    <div data-peer-id="${c.peer.uid}" class="convo-item flex items-center gap-3 px-4 py-3 cursor-pointer transition ${isSelected ? 'bg-[#1C1C1E]' : 'hover:bg-white/[0.04]'}">
+                        <!-- Unread Blue Dot Indicator -->
+                        <div class="w-2.5 flex justify-center shrink-0">
+                            ${c.unreadCount > 0 ? `<span class="w-2.5 h-2.5 rounded-full bg-[#0A84FF]"></span>` : ''}
+                        </div>
+
+                        ${renderAvatarHTML(c.peer, 'w-12 h-12 text-base')}
+
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-baseline justify-between gap-2">
+                                <span class="text-[16px] font-semibold text-white truncate">${c.peer.displayName}</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <span class="text-[13px] text-[#8E8E93]">${timeStr}</span>
+                                    <svg class="w-3.5 h-3.5 text-[#8E8E93]/60" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            <p class="text-[14px] ${c.unreadCount > 0 ? 'text-white font-medium' : 'text-[#8E8E93]'} line-clamp-2 leading-[18px] mt-0.5">
+                                ${escapeHTML(previewText)}
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Delegate conversation clicks
+        document.getElementById('sidebar').addEventListener('click', (e) => {
+            if (e.target.closest('#sidebar-empty-friends-btn')) {
+                openFriendsModal('discover');
+                return;
+            }
+            const item = e.target.closest('.convo-item');
+            if (item) {
+                openConversation(item.dataset.peerId);
+        // 11. Active Chat Thread & Messaging
+        function openConversation(peerId) {
+            state.activeChatPeerId = peerId;
+            state.lastRenderedMsgIds.clear();
+            document.getElementById('empty-chat-state').classList.add('hidden');
+            const activeView = document.getElementById('active-chat-view');
+            activeView.classList.remove('hidden');
+
+            // Mobile responsive view switch with iOS slide transition
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('hidden');
+                const chatPanel = document.getElementById('chat-panel');
+                chatPanel.classList.remove('hidden');
+                chatPanel.classList.add('flex', 'animate-mobile-slide');
+            }
+
+            updateActiveChatHeader();
+            renderConversationsList();
+            renderActiveMessages();
+            markActiveChatAsRead();
+
+            const input = document.getElementById('message-input');
+            input.focus();
+        }
+
+        function updateActiveChatHeader() {
+            const peer = getUserById(state.activeChatPeerId);
+            document.getElementById('active-peer-name').textContent = peer.displayName;
+            const avatarEl = document.getElementById('active-peer-avatar');
+            avatarEl.className = `w-9 h-9 rounded-full bg-gradient-to-br ${peer.avatarColor || 'from-blue-500 to-indigo-600'} flex items-center justify-center text-sm font-bold text-white shadow`;
+            avatarEl.textContent = peer.avatarEmoji || getInitials(peer.displayName);
+
+            const isPinned = state.pinnedIds.has(peer.uid);
+            const pinBtn = document.getElementById('toggle-pin-btn');
+            pinBtn.classList.toggle('text-[#0A84FF]', isPinned);
+            pinBtn.classList.toggle('text-[#8E8E93]', !isPinned);
+        }
+
+        async function markActiveChatAsRead() {
+            if (!state.activeChatPeerId || !state.authUser) return;
+            const peerId = state.activeChatPeerId;
+
+            const unread = state.messages.filter(
+                m => m.senderId === peerId && m.receiverId === state.activeProfileId && !m.read
+            );
+
+            for (const msg of unread) {
+                try {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'messages', msg.id), { read: true });
+                } catch (e) {}
+            }
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function renderActiveMessages() {
+            const feed = document.getElementById('messages-feed');
+            const peerId = state.activeChatPeerId;
+            if (!peerId) return;
+
+            const msgs = getMessagesForPeer(peerId);
+            if (msgs.length === 0) {
+                const peer = getUserById(peerId);
+                feed.innerHTML = `
+                    <div class="my-auto text-center py-12 px-4">
+                        ${renderAvatarHTML(peer, 'w-16 h-16 text-2xl mx-auto mb-3')}
+                        <div class="text-base font-semibold text-white">${peer.displayName}</div>
+                        <div class="text-xs text-[#8E8E93] mt-0.5">Chat with @${peer.username}</div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            msgs.forEach((msg, idx) => {
+                const isMe = msg.senderId === state.activeProfileId;
+                const prevMsg = msgs[idx - 1];
+                const nextMsg = msgs[idx + 1];
+
+                // Timestamp divider if > 15 mins gap or first message
+                const showTimeDivider = !prevMsg || ((msg.createdAtMs - prevMsg.createdAtMs) > 15 * 60 * 1000);
+                if (showTimeDivider) {
+                    const label = new Date(msg.createdAtMs || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                    html += `<div class="text-center text-[11px] font-medium text-[#8E8E93] my-3">${label}</div>`;
+                // Tapback reaction badges with spring drop animation
+                const reactions = msg.reactions || {};
+                const reactionValues = Object.values(reactions);
+                let reactionBadgeHTML = '';
+                if (reactionValues.length > 0) {
+                    const uniqueReactions = [...new Set(reactionValues)];
+                    reactionBadgeHTML = `
+                        <div class="animate-reaction-badge absolute -top-3 ${isMe ? '-left-2' : '-right-2'} z-10 flex items-center gap-0.5 bg-[#2C2C2E] border border-white/15 rounded-full px-1.5 py-0.5 text-xs shadow-md">
+                            ${uniqueReactions.join('')}
+                        </div>
+                    `;
+                }
+
+                // Determine whether this bubble is newly appearing for spring animation
+                const isNewMsg = !state.lastRenderedMsgIds.has(msg.id);
+                state.lastRenderedMsgIds.add(msg.id);
+                const animClass = isNewMsg ? (isMe ? 'animate-msg-send' : 'animate-msg-receive') : '';
+
+                html += `
+                    <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} ${isLastInGroup ? 'mb-2.5' : 'mb-0.5'} ${animClass}">
+                        <div data-msg-id="${msg.id}" class="msg-bubble-trigger relative max-w-[76%] md:max-w-[65%] px-3.5 py-2 text-[16px] leading-[21px] break-words cursor-pointer select-text transition-transform active:scale-[0.97] ${isMe ? 'bubble-sent' : 'bubble-received'} ${isLastInGroup ? 'has-tail' : ''}">
+                            ${reactionBadgeHTML}
+                            <span class="relative z-10">${escapeHTML(msg.text)}</span>
+                        </div>
+                        ${isMe && isLastOverall ? `
+                            <span class="text-[11px] font-medium text-[#8E8E93] mt-1 mr-1">
+                                ${msg.read ? 'Read' : 'Delivered'}
+                            </span>
+                        ` : ''}
+                    </div>
+                `;
+            });
+
+            feed.innerHTML = html;
+            feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
+        }
+
+        // Send Message Handler
+        async function handleSendMessage(text) {
+            const cleanText = text.trim();
+            if (!cleanText || !state.activeChatPeerId || !state.authUser || !state.activeProfileId) return;
+
+            const peerId = state.activeChatPeerId;
+            sfx.playSend();
+
+            try {
+                const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
+                await addDoc(msgsCol, {
+                    senderId: state.activeProfileId,
+                    receiverId: peerId,
+                    participants: [state.activeProfileId, peerId],
+                    chatId: getConversationId(state.activeProfileId, peerId),
+                    text: cleanText,
+                    createdAtMs: Date.now(),
+                    createdAt: serverTimestamp(),
+                    read: false,
+                    reactions: {}
+                });
+            } catch (err) {
+                console.error("Send message error:", err);
+                showToast("Failed to send message", "error");
+            }
+        }
+
+        // 10. Tapback Reactions Logic
+        document.getElementById('messages-feed').addEventListener('click', (e) => {
+            const bubble = e.target.closest('.msg-bubble-trigger');
+            if (!bubble) return;
+
+            const msgId = bubble.dataset.msgId;
+            const msg = state.messages.find(m => m.id === msgId);
+            if (!msg) return;
+
+            state.activeTapbackMsg = msg;
+            const rect = bubble.getBoundingClientRect();
+            const menu = document.getElementById('tapback-menu');
+            const overlay = document.getElementById('tapback-overlay');
+
+            overlay.classList.remove('hidden');
+            const topPos = Math.max(16, rect.top - 54);
+            const leftPos = Math.min(window.innerWidth - 270, Math.max(16, rect.left));
+            menu.style.top = `${topPos}px`;
+            menu.style.left = `${leftPos}px`;
+        });
+
+        window.closeTapbackMenu = function() {
+            document.getElementById('tapback-overlay').classList.add('hidden');
+            state.activeTapbackMsg = null;
+        };
+
+        document.querySelectorAll('.tapback-choice').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const reaction = btn.dataset.reaction;
+                const msg = state.activeTapbackMsg;
+                if (!msg || !state.authUser) return;
+
+                sfx.playTapback();
+                const currentReactions = { ...(msg.reactions || {}) };
+                if (currentReactions[state.activeProfileId] === reaction) {
+                    delete currentReactions[state.activeProfileId];
+                } else {
+                    currentReactions[state.activeProfileId] = reaction;
+                }
+
+                closeTapbackMenu();
+
+                try {
+                    const ref = doc(db, 'artifacts', appId, 'public', 'data', 'messages', msg.id);
+                    await updateDoc(ref, { reactions: currentReactions });
+                } catch (err) {
+                    console.error("Tapback error:", err);
+                }
+            });
+        });
+
+        // 11. UI Event Listeners & Composer Controls
+        const msgInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        msgInput.addEventListener('input', () => {
+            msgInput.style.height = 'auto';
+            msgInput.style.height = Math.min(msgInput.scrollHeight, 128) + 'px';
+            sendBtn.disabled = msgInput.value.trim().length === 0;
+        });
+
+        msgInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (msgInput.value.trim()) {
+                    document.getElementById('message-form').requestSubmit();
+                }
+            }
+        });
+
+        document.getElementById('message-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = msgInput.value;
+            if (!val.trim()) return;
+            msgInput.value = '';
+            msgInput.style.height = 'auto';
+            sendBtn.disabled = true;
+            handleSendMessage(val);
+        });
+
+        document.getElementById('quick-emoji-btn').addEventListener('click', () => {
+            handleSendMessage('❤️');
+        });
+
+        // Pin / Unpin Conversation
+        document.getElementById('toggle-pin-btn').addEventListener('click', () => {
+            const peerId = state.activeChatPeerId;
+            if (!peerId) return;
+            if (state.pinnedIds.has(peerId)) {
+                state.pinnedIds.delete(peerId);
+                showToast("Unpinned conversation");
+            } else {
+                state.pinnedIds.add(peerId);
+                showToast("Pinned conversation");
+            }
+            updateActiveChatHeader();
+            renderConversationsList();
+        });
+
+        // Mobile Back Button
+        document.getElementById('mobile-back-btn').addEventListener('click', () => {
+            state.activeChatPeerId = null;
+            document.getElementById('chat-panel').classList.add('hidden');
+            document.getElementById('chat-panel').classList.remove('flex');
+            document.getElementById('sidebar').classList.remove('hidden');
+            renderConversationsList();
+        });
+
+        // Sound Toggle
+        document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+            sfx.enabled = !sfx.enabled;
+            document.getElementById('sound-on-icon').classList.toggle('hidden', !sfx.enabled);
+            document.getElementById('sound-off-icon').classList.toggle('hidden', sfx.enabled);
+            showToast(sfx.enabled ? "Chat sounds on" : "Chat sounds muted");
+        });
+
+        // Profile Modal Listeners
+        document.getElementById('open-profile-btn').addEventListener('click', () => openProfileModal());
+        document.getElementById('close-profile-modal').addEventListener('click', () => {
+            document.getElementById('profile-modal').classList.add('hidden');
+        });
+
+        // Friends Modal Listeners
+        document.getElementById('open-friends-btn').addEventListener('click', () => openFriendsModal('discover'));
+        document.getElementById('compose-btn').addEventListener('click', () => openFriendsModal('friends'));
+        document.getElementById('empty-add-friend-btn').addEventListener('click', () => openFriendsModal('discover'));
+        document.getElementById('close-friends-modal').addEventListener('click', () => {
+            document.getElementById('friends-modal').classList.add('hidden');
+        });
+
+        document.querySelectorAll('.friend-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.activeFriendTab = btn.dataset.tab;
+                updateFriendTabUI();
+                renderFriendsModalContent();
+            });
+        });
+
+        document.getElementById('friend-search-input').addEventListener('input', renderFriendsModalContent);
+        document.getElementById('conversation-search').addEventListener('input', renderConversationsList);
+
+        // Start App
+        initAuthAndData();
+    </script>
+</body>
+</html>
